@@ -35,7 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `docker` accepts a repository key with a signing subkey, and names the architecture correctly on 32-bit ARM and PowerPC.
 - The threshold check compared no file and passed. The pin check did not know the scaffold submodule.
 - The Ubuntu images pin the current `sudo`. Ubuntu no longer serves the version before it.
-- Dependabot may reach the SLES registry. Its proxy blocks hosts that `dependabot.yml` does not declare.
+- The Docker updates of Dependabot run on their own, so the blocked SLES registry no longer stops the other updates.
 
 ### Security
 

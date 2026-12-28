@@ -14,15 +14,6 @@ registries:
     url: https://github.com
     username: x-access-token
     password: ${{secrets.DEPENDABOT_GITHUB_TOKEN}}
-  # Both hosts are public. The Dependabot proxy blocks a host that is neither
-  # on its default list nor declared here ("egress not allowlisted").
-  suse:
-    type: docker-registry
-    url: https://registry.suse.com
-  # registry.suse.com sends clients here for the anonymous pull token.
-  suse-token:
-    type: docker-registry
-    url: https://scc.suse.com
 
 multi-ecosystem-groups:
   all-dependencies:
@@ -74,10 +65,10 @@ updates:
       - /molecule/sles-accounts
       - /molecule/sles-docker
       - /molecule/sles-docker-daemon
-    registries:
-      - suse
-      - suse-token
     # Outside the group, so that a registry failure cannot block the others.
+    # The SLES image needs registry.suse.com and scc.suse.com as anonymous
+    # registries in the organization settings. An entry in this file must have
+    # a user name, and GitHub rejects the whole file without one.
     schedule:
       interval: monthly
       time: "06:00"

@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `users` takes `remove`, which deletes the home directory together with the account.
 - Molecule runs the account roles in check mode on a new host, removes a group member, and covers transactional SLES with a stand-in.
 - CI reviews dependency changes, tests the guardrail check, and lints Markdown and shell format.
+- `requirements-git.yml` installs the same collections from their release commits on GitHub. CI and the devcontainer use it only while Ansible Galaxy does not answer.
+- A CI job on `main` sends the scan reports to DefectDojo. It skips itself while the variable `DEFECTDOJO_URL` is not set.
 
 ### Changed
 

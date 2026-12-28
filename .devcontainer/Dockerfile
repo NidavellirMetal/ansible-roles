@@ -19,10 +19,12 @@ RUN apt-get update \
     && python3 -m venv "${ANSIBLE_VENV}"
 
 COPY requirements.txt /tmp/requirements.txt
-COPY requirements.yml /tmp/requirements.yml
+# The second file is only for an outage of Ansible Galaxy.
+COPY requirements.yml requirements-git.yml /tmp/
 RUN "${ANSIBLE_VENV}/bin/pip" install --no-cache-dir --require-hashes -r /tmp/requirements.txt \
-    && "${ANSIBLE_VENV}/bin/ansible-galaxy" collection install -r /tmp/requirements.yml \
-    && rm /tmp/requirements.txt /tmp/requirements.yml
+    && { "${ANSIBLE_VENV}/bin/ansible-galaxy" collection install -r /tmp/requirements.yml \
+        || "${ANSIBLE_VENV}/bin/ansible-galaxy" collection install -r /tmp/requirements-git.yml; } \
+    && rm /tmp/requirements.txt /tmp/requirements.yml /tmp/requirements-git.yml
 
 WORKDIR /workspace
 # remoteUser is root for docker-in-docker. See .devcontainer/devcontainer.json.

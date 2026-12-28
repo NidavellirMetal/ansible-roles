@@ -35,7 +35,7 @@ Supported platforms are Ubuntu 26.04 and SLES 16.
 
 ```sh
 pip install --require-hashes -r requirements.txt
-ansible-galaxy collection install -r requirements.yml
+ansible-galaxy collection install -r requirements.yml # requirements-git.yml while Galaxy is down
 sh scripts/check-all-pins.sh
 sh scripts/install-lint-tools.sh
 shellcheck .cursor/install.sh scripts/*.sh

@@ -60,6 +60,7 @@ python3 .github/scaffold/scripts/issues-sync.py --yaml docs/issues.yml --validat
   public image. Do not switch those jobs to `ghcr.io/pirlruc/ci-lint` without
   a packages read token. Fold the digest onto the next line. Yamllint's
   120-character limit rejects it on one line.
+- **Galaxy outage.** `requirements-git.yml` installs the same collection versions from GitHub. CI, the devcontainer, and `check-ci-local.sh` use it only while Galaxy does not answer. A version changes in both files; `tests/test_requirements.py` compares them.
 - **Hashed requirements.** `requirements.txt` already has `--hash` lines.
   `common-ansible-verify` and `scripts/check-ci-local.sh` both pass
   `--require-hashes` (CI-039). Direct pins live in `requirements.in`.

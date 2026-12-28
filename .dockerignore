@@ -1,4 +1,5 @@
-# The devcontainer image needs two files. Molecule builds each image from its own folder.
+# The devcontainer image needs three files. Molecule builds each image from its own folder.
 *
 !requirements.txt
 !requirements.yml
+!requirements-git.yml

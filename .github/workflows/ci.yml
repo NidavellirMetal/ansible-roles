@@ -18,14 +18,39 @@ concurrency:
 permissions: {}
 
 jobs:
+  # Galaxy is the source of the collections. The release commits on GitHub are used only
+  # while Galaxy does not answer, so an outage does not stop every pull request.
+  collections:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    outputs:
+      file: ${{ steps.source.outputs.file }}
+    steps:
+      - name: Choose the source of the collections
+        id: source
+        run: |
+          set -euo pipefail
+          file=requirements.yml
+          url=https://galaxy.ansible.com/api/v3/plugin/ansible/content/published/collections/index/community/general/
+          code="$(curl -sSL -o /dev/null -w '%{http_code}' -m 20 --retry 3 --retry-delay 10 "${url}")" || code=000
+          # 000 is no connection. Any other answer than a server error is for Galaxy to explain.
+          if [[ "${code}" == 000 || "${code}" == 5* ]]; then
+            file=requirements-git.yml
+            echo "::warning::Ansible Galaxy answers ${code}. The collections come from GitHub."
+          fi
+          echo "file=${file}" >>"${GITHUB_OUTPUT}"
+
   ansible:
     name: common-ansible-verify
+    needs: collections
     permissions:
       contents: read
     uses: pirlruc/commondevops/.github/workflows/common-ansible-verify.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341
     secrets:
       packs_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
     with:
+      requirements_yml: ${{ needs.collections.outputs.file }}
       scenarios: |
         ubuntu-accounts
         sles-accounts
@@ -255,12 +280,41 @@ jobs:
       # The syntax check does not load ansible.cfg callbacks, so it misses a broken one.
       - name: Dry run with ansible.cfg
         run: |
-          ansible-galaxy collection install -r requirements.yml
+          ansible-galaxy collection install -r requirements.yml ||
+            ansible-galaxy collection install -r requirements-git.yml
           ansible-playbook -i localhost, -c local --check playbooks/orchestrate.yml -e ansible_become=false
+
+  # Only on main, because a pull request would close findings that main still has. It ends
+  # well while DefectDojo is off.
+  upload-scans:
+    # A scan that found something still has a report.
+    if: >-
+      !cancelled() && github.event_name == 'push' && vars.DEFECTDOJO_URL != ''
+      && needs.secrets-sast.result != 'skipped' && needs.supply-chain.result != 'skipped'
+    needs: [secrets-sast, supply-chain]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write # The ingest checks this token instead of a stored key.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: reports
+      - run: python3 scripts/upload-scans.py reports
+        env:
+          DEFECTDOJO_URL: ${{ vars.DEFECTDOJO_URL }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
 
   required:
     if: always()
     needs:
+      - collections
       - ansible
       - infra-lint
       - scripts-test
@@ -276,6 +330,7 @@ jobs:
       - policy
       - suppressions
       - thresholds
+      - upload-scans
     permissions: {}
     uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341
     with:

@@ -10,7 +10,8 @@ if [[ ! -d .venv ]]; then
 fi
 .venv/bin/pip install -q --disable-pip-version-check --require-hashes -r requirements.txt
 export PATH="${PWD}/.venv/bin:${PATH}"
-ansible-galaxy collection install -r requirements.yml >/dev/null
+ansible-galaxy collection install -r requirements.yml >/dev/null ||
+	ansible-galaxy collection install -r requirements-git.yml >/dev/null
 
 if [[ -n "$(git status --porcelain)" ]]; then
 	echo "note: the ops jobs read HEAD. Uncommitted changes are not checked by them." >&2

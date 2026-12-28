@@ -16,6 +16,7 @@ pairs = [
     ("python", True),
     ("shell", False),
     ("docker", False),
+    ("ansible", False),
     ("swift", True),
     ("kotlin", True),
 ]
@@ -44,12 +45,28 @@ def parse(path: Path) -> dict[str, str]:
     if not path.is_file():
         raise SystemExit(f"missing {path}")
     values: dict[str, str] = {}
+    current_list_key: str | None = None
+    items: list[str] = []
     for raw in path.read_text(encoding="utf-8").splitlines():
         line = raw.split("#", 1)[0].strip()
-        if not line or ":" not in line:
+        if not line:
+            continue
+        if line.startswith("- ") and current_list_key is not None:
+            items.append(line[2:].strip())
+            values[current_list_key] = ",".join(items)
+            continue
+        if ":" not in line:
             continue
         key, value = line.split(":", 1)
-        values[key.strip()] = value.strip()
+        k = key.strip()
+        v = value.strip()
+        if not v:
+            current_list_key = k
+            items = []
+            values[k] = ""
+        else:
+            current_list_key = None
+            values[k] = v
     return values
 
 def looser(key: str, consumer: str, analog: str, allow_stricter: bool) -> bool:
@@ -69,11 +86,13 @@ def looser(key: str, consumer: str, analog: str, allow_stricter: bool) -> bool:
     return True
 
 failed = False
+checked = 0
 for name, allow_stricter in pairs:
     consumer_path = root / "config" / f"{name}.profile.thresholds.yml"
     analog_path = root / "docs" / "guardrails" / name / "profile.thresholds.yml"
     if not consumer_path.is_file():
         continue
+    checked += 1
     consumer = parse(consumer_path)
     analog = parse(analog_path)
     for key, analog_value in analog.items():
@@ -89,6 +108,10 @@ for name, allow_stricter in pairs:
             )
             failed = True
     print(f"thresholds ok: {name}")
+
+if checked == 0:
+    print("error: no config/*.profile.thresholds.yml files found", file=sys.stderr)
+    raise SystemExit(1)
 
 if failed:
     raise SystemExit(1)

@@ -1,0 +1,11 @@
+# Consumer thresholds for Ansible repositories (CI-022).
+# Must remain equal to or stricter than docs/guardrails/ansible/profile.thresholds.yml.
+
+ansible_core_min: "2.20"          # ANSIBLE-LANG-002
+ansible_lint_profile: production  # ANSIBLE-LINT-001
+ansible_lint_strict: true         # ANSIBLE-LINT-001
+idempotence_runs: 2               # ANSIBLE-TEST-002
+supported_platforms:              # ANSIBLE-RUN-001, ANSIBLE-TEST-001
+  - ubuntu-26.04
+  - sles-16
+  - debian-13

@@ -4,13 +4,30 @@
   ansible.builtin.assert:
     quiet: true
     that: >-
-      item.name is match('^[A-Za-z0-9_-]+$')
-      or (item.state | default('present') == 'absent' and item.name is match('^[A-Za-z0-9_-][A-Za-z0-9._~-]*$'))
+      item.name is match('^[A-Za-z0-9_-]+\Z')
+      or (item.state | default('present') == 'absent' and item.name is match('^[A-Za-z0-9_-][A-Za-z0-9._~-]*\Z'))
     fail_msg: >-
       permissions_sudoers name '{{ item.name }}' must contain only letters, digits, _ and -.
   loop: "{{ permissions_sudoers }}"
   loop_control:
     label: "{{ item.name }}"
+
+# visudo accepts a second rule that a line break, a comma or a comment sign adds to a value.
+- name: Reject values that change the sudo rule
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      - item.user is match('^%?[A-Za-z0-9_][A-Za-z0-9_.@-]*\Z')
+      - item.runas | default('ALL') is match('^[A-Za-z0-9_][A-Za-z0-9_.@:-]*\Z')
+      - item.commands | length > 0
+      - item.commands | reject('match', '^(ALL|!?/[^\r\n#,]+|sudoedit /[^\r\n#,]+)\Z') | list | length == 0
+    fail_msg: >-
+      permissions_sudoers '{{ item.name }}': user and runas must be plain names, and commands must be a list of
+      absolute paths (or ALL, or sudoedit and a path) without a comma, a # or a line break.
+  loop: "{{ permissions_sudoers }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when: item.state | default('present') == 'present'
 
 - name: Apply filesystem permissions
   ansible.builtin.file:

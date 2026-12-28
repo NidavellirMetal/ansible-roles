@@ -1,12 +1,12 @@
 # AI agent handoff — ansible-roles
 
-*Last updated: 2026-12-24 — 2.1.0: fail-closed role input, pinned signing keys, guardrails 1.23.0, and one local script that runs the CI jobs from their pin.*
+*Last updated: 2026-12-28 — 3.0.0: proprietary license, stricter role input, and gates that fail when they check nothing.*
 
 ## Identity
 
 | Field | Value |
 |-------|-------|
-| Remote | https://github.com/pirlruc/ansible-roles (public) |
+| Remote | <https://github.com/NidavellirMetal/ansible-roles> (public) |
 | Guardrails | submodule `docs/guardrails` tag **1.23.0** → `dbf920f7bdf22f763221895a05be995aa1bb6bc5` |
 | Scaffold | submodule `.github/scaffold` tag **1.23.0** → `6147210a9d803e4d94833f325843cd50dc27fa9b` |
 | commondevops pin | tag **v6.33.0** → `f7932e71ccde0323e83423dc58a2633d8d1a6341` |
@@ -20,6 +20,8 @@
 | AR-PIN-001 | Done. Synced |
 | AR-ROLE-002 | Done. Synced |
 | AR-ROLE-004 | Done in 2.1.0. Fail-closed input and pinned keys |
+| AR-ROLE-005 | Done in 3.0.0. Input that opens the host, and gates that checked nothing |
+| AR-REPORTACT-001 | Done in 3.0.0. Report action of NjordLabs |
 | AR-CI-001 | Done. Synced |
 | AR-ROLE-003 | Done. Role `git_core` |
 | AR-CI-002 | Done. Public `workflow_call` plus a token-free Ansible job |
@@ -63,26 +65,16 @@ python3 .github/scaffold/scripts/issues-sync.py --yaml docs/issues.yml --validat
   `--require-hashes` (CI-039). Direct pins live in `requirements.in`.
   Recompile with
   `uv pip compile requirements.in --python 3.13 --generate-hashes --universal -o requirements.txt`.
-- **LICENSE and SECURITY.md.** Root `LICENSE` is MIT. Galaxy role meta names
-  author `pirlruc` and license MIT, and does not name a copyright holder, so
-  the notice is "The ansible-roles authors". `SECURITY.md` points at
-  https://github.com/pirlruc/ansible-roles/security/advisories/new and says
-  not to open a public issue for a secret. Private vulnerability reporting
-  is enabled (SC-POL-001).
-- **Dependabot docker.** The docker `updates` entry does not set `registries`.
-  `github-private` stays on `github-actions` and `gitsubmodule` only.
-  Run `43750652078` (2026-11-15, update job `1705989109`) still failed.
-  The docker job is `multi-ecosystem-update: true` and its
-  `credentials-metadata` is `git_source` for `github.com`, inherited from
-  the grouped `github-actions` entry. The proxy then logged
-  `egress not allowlisted registry.suse.com` and
-  `private_source_authentication_failure` for `bci/bci-base` (three SLES
-  directories). Ubuntu tags needed no update. No config edit: the directories
-  are the Dockerfiles that exist, and attaching a registry to docker would
-  send the git token at registry.suse.com again. Removing `github-private`
-  from `github-actions` would drop private git access.
-  Dependabot reads `DEPENDABOT_GITHUB_TOKEN` from the Dependabot secret
-  store only. An Actions workflow cannot see that store.
+- **License.** Proprietary since 3.0.0, with the wording of the other Nidavellir Metal
+  repositories. Releases up to 2.1.0 stay MIT. Private vulnerability reporting is
+  enabled (SC-POL-001).
+- **Dependabot docker.** This entry stays outside `all-dependencies`. In the group its
+  job carried the `github-private` credential, and `registry.suse.com` refused it.
+- **Pins.** `scripts/check-all-pins.sh` is the pin gate. It calls
+  `check-submodule-pins.sh`, which every scaffold sync overwrites, and then checks
+  the scaffold submodule. Update both files with a pin bump.
+- **Report workflow.** `guardrails-report.yml` names the NjordLabs action before the
+  scaffold template does. Keep that when a sync offers the old owner.
 - **SLES hadolint.** Molecule Dockerfiles pin `python3`, `shadow`, and `sudo`
   to the SLE-BCI 16.0 x86_64 product repo versions for base digest
   `sha256:60c29bd0b778`. Refresh those pins when the base digest changes.
@@ -90,7 +82,8 @@ python3 .github/scaffold/scripts/issues-sync.py --yaml docs/issues.yml --validat
   `uses: >-` hides it.
 - **Names with `key` and a hex value.** gitleaks reads them as a secret, also in branch
   history. The SLES key fingerprint is `docker_suse_repo_fingerprint` for that reason.
-- **Transactional SLES.** No scenario covers `docker_use_transactional_update`.
+- **Transactional SLES.** `sles-docker` covers the calls with a stand-in in `prepare.yml`.
+  A real snapshot and its reboot are not tested.
 - **Molecule.** Needs a Docker daemon. `.cursor/install.sh` does not install one.
   Cloud Agents run the lint gates, not Molecule.
 - **Global git insteadOf.** This environment rewrites `https://github.com/` to
@@ -99,24 +92,14 @@ python3 .github/scaffold/scripts/issues-sync.py --yaml docs/issues.yml --validat
 
 ## Suggested next work
 
-1. Dependabot docker still reports `private_source_authentication_failure`
-   for `registry.suse.com` (run `43750652078`). The docker entry does not
-   attach `registries`. The grouped job still carries the git credential.
-   Do not attach `github-private` to docker.
-2. Galaxy metadata stays `all` because ansible-lint `schema[meta]` has no
-   Ubuntu 26.04 entry. The tasks assert the release.
-   Pin bumps filed as
-   [commondevops#158](https://github.com/pirlruc/commondevops/issues/158)
-   and [containerdevops#122](https://github.com/pirlruc/containerdevops/issues/122).
-   Fixture hadolint:
-   [containerdevops#123](https://github.com/pirlruc/containerdevops/issues/123).
-   Token-free link lint:
-   [github-scaffold#146](https://github.com/pirlruc/github-scaffold/issues/146).
-   Docker-pack scope:
-   [guardrails#181](https://github.com/pirlruc/guardrails/issues/181).
+1. Read the first monthly Dependabot run after 3.0.0. The docker job should read
+   `registry.suse.com`.
+2. CI images: three jobs install packages at run time on a public image, because this
+   repository was public without a package token. `GHCR_READ_TOKEN` exists now.
 
 ## Recent history
 
+- 2026-12-28: 3.0.0. Every finding of the external review was tested first. See the changelog.
 - 2026-12-24: 2.1.0. See the changelog. #59 was superseded: its lock dropped the
   platform markers, because Dependabot does not compile with `--universal`.
 - 2026-11-25: Annotated tag `1.1.1` is on `f5b8994` and the GitHub

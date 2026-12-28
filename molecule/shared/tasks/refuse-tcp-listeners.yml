@@ -1,0 +1,14 @@
+---
+- name: Refuse each TCP listener that asks for no client certificate
+  ansible.builtin.include_tasks: refuse-tcp-listener.yml
+  loop:
+    - {accepted: false, existing: {hosts: ["tcp://0.0.0.0:2375", "unix:///var/run/docker.sock"]}}
+    - {accepted: false, required: {hosts: ["tcp://127.0.0.1:2375"]}}
+    # dockerd reads an address without a scheme as TCP.
+    - {accepted: false, existing: {hosts: ["0.0.0.0:2375"]}}
+    # tls encrypts, but it does not ask the client for a certificate.
+    - {accepted: false, existing: {hosts: ["tcp://0.0.0.0:2376"], tls: true}}
+    - {accepted: true, existing: {hosts: ["tcp://0.0.0.0:2376"], tlsverify: true}}
+    - {accepted: true, existing: {hosts: ["unix:///var/run/docker.sock", "fd://"]}}
+  loop_control:
+    loop_var: shared_listener

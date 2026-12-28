@@ -1,0 +1,22 @@
+# Generated and vendored markdown is excluded. common-doc-verify passes
+# **/*.md, which overrides globs, so the ignores are what keep those trees out.
+config:
+  default: true
+  MD013: false
+  # A changelog repeats its headings under each version.
+  MD024:
+    siblings_only: true
+  MD033: false
+  MD041: false
+  MD060: false
+ignores:
+  - ".venv/**"
+  - ".ansible/**"
+  - ".agents/skills/**"
+  - ".github/ISSUE_TEMPLATE/**"
+  - ".github/pull_request_template.md"
+  - ".github/scaffold/**"
+  - "AGENTS.md"
+  - "CLAUDE.md"
+  - "SKILLS.md"
+  - "docs/guardrails/**"

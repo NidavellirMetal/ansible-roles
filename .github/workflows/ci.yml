@@ -52,7 +52,8 @@ jobs:
     with:
       blocking: true
       working_directory: .
-      shell_scripts: scripts/*.sh .cursor/install.sh
+      shell_scripts: scripts/*.sh .cursor/install.sh molecule/sles-docker/files/transactional-update
+      run_shfmt: true
       dockerfiles: >-
         .devcontainer/Dockerfile
         molecule/ubuntu-accounts/Dockerfile
@@ -67,6 +68,27 @@ jobs:
       mount_runner_git: false
       install_runner_packages: true
 
+  # The guardrail check of this repository (PY-TEST-007).
+  scripts-test:
+    name: common-python-scripts-test
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
+    permissions:
+      contents: read
+    uses: pirlruc/commondevops/.github/workflows/common-python-scripts-test.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341
+    with:
+      tests: tests
+      source: scripts
+      omit: scripts/check_suppressions.py,scripts/suppression_*.py,scripts/lint-doc-links.py
+      requirements: requirements.txt
+
+  # Needs no secret, so a Dependabot pull request runs it too.
+  dependency-review:
+    name: common-dependency-review
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: pirlruc/commondevops/.github/workflows/common-dependency-review.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341
+
   docs:
     name: common-doc-verify
     if: github.event.pull_request.user.login != 'dependabot[bot]'
@@ -76,7 +98,7 @@ jobs:
     with:
       blocking: true
       run_link_lint: true
-      run_markdownlint: false
+      run_markdownlint: true
       run_shfmt: false
       scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341
 
@@ -114,7 +136,7 @@ jobs:
       contents: read
     uses: pirlruc/commondevops/.github/workflows/common-pins-verify.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341
     with:
-      pin_script: scripts/check-submodule-pins.sh
+      pin_script: scripts/check-all-pins.sh
       scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341
 
   scaffold:
@@ -230,11 +252,19 @@ jobs:
       - name: Shell and Docker thresholds
         run: sh scripts/check-lint-thresholds.sh
 
+      # The syntax check does not load ansible.cfg callbacks, so it misses a broken one.
+      - name: Dry run with ansible.cfg
+        run: |
+          ansible-galaxy collection install -r requirements.yml
+          ansible-playbook -i localhost, -c local --check playbooks/orchestrate.yml -e ansible_become=false
+
   required:
     if: always()
     needs:
       - ansible
       - infra-lint
+      - scripts-test
+      - dependency-review
       - docs
       - secrets-sast
       - devcontainer

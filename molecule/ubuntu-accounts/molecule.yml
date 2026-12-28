@@ -17,12 +17,15 @@ provisioner:
     defaults:
       roles_path: ${MOLECULE_PROJECT_DIRECTORY}/roles
   playbooks:
+    prepare: prepare.yml
     converge: converge.yml
     verify: verify.yml
 scenario:
   test_sequence:
     - syntax
     - create
+    - prepare
+    - check
     - converge
     - idempotence
     - verify

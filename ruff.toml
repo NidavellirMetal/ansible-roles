@@ -1,0 +1,7 @@
+line-length = 120
+target-version = "py313"
+# Vendored by the scaffold sync.
+extend-exclude = ["scripts/check_suppressions.py", "scripts/suppression_*.py", "scripts/lint-doc-links.py"]
+
+[lint]
+select = ["E", "F", "I", "B", "UP", "C90", "PL"]

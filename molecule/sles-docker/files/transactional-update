@@ -1,0 +1,3 @@
+#!/bin/sh
+# Stand-in for transactional-update, because a container has no snapshots. It records the call.
+printf '%s\n' "$*" >>/var/tmp/transactional-update.log

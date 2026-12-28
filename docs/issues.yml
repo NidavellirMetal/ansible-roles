@@ -457,3 +457,90 @@ milestones:
               - RUN_MOLECULE=1 bash scripts/check-ci-local.sh
             guardrail_refs:
               - ANSIBLE-TEST-001
+
+      - id: AR-REPORTACT-001
+        status: done
+        title: Follow the report action to its new owner
+        overview:
+          problem: >-
+            The guardrails-report workflow pins an action by owner and commit, and
+            the action moves to another owner. The old reference can stop working.
+          goal: The workflow uses the new owner and version 1.1.0.
+        decision: >-
+          In the context of the release report of this repository, facing an action
+          that changes its owner, we decided to take the new pin directly, to achieve
+          a report that works before the scaffold template changes, accepting that the
+          next scaffold sync has to be compared.
+        architecture:
+          target: Release report
+          modules:
+            - .github/workflows/guardrails-report.yml
+        acceptance_criteria:
+          - The workflow uses the action of NjordLabs at version 1.1.0
+        guardrail_refs:
+          - CI-001
+          - REL-PUB-007
+        tasks:
+          - id: AR-REPORTACT-001-T1
+            status: done
+            title: Sync the workflow after the scaffold release
+            instructions:
+              files:
+                - .github/workflows/guardrails-report.yml
+            verification:
+              - The workflow runs on a tag and ends with the report or with the notice
+            guardrail_refs:
+              - REL-PUB-007
+
+      - id: AR-ROLE-005
+        status: done
+        title: Refuse input that opens the host, and gates that check nothing
+        overview:
+          problem: >-
+            docker_daemon kept an open TCP listener. A line break in a sudoers value
+            added a rule, and a plaintext password that starts with a dollar sign was
+            stored. The threshold gate compared no file, and ansible.cfg stopped every
+            direct run.
+          goal: >-
+            Each of these cases stops with a message, a Molecule scenario proves it on
+            both platforms, and each gate fails when it has nothing to check.
+        decision: >-
+          In the context of roles that write root-owned files, facing input that
+          tools such as visudo accept although it opens the host, we decided to check
+          each value against the form it must have, to achieve a refusal before the
+          write, accepting a major release for callers with unusual values.
+        architecture:
+          target: Role input validation and repository gates
+          modules:
+            - roles/docker_daemon
+            - roles/permissions
+            - roles/users
+            - roles/group_membership
+            - molecule/shared/tasks
+            - scripts
+        acceptance_criteria:
+          - A TCP listener without tlsverify stops docker_daemon
+          - A line break, a comma or a comment sign in a sudoers value stops permissions
+          - The account roles pass in check mode on a new host
+          - The threshold and pin gates fail when they compare nothing
+        guardrail_refs:
+          - ANSIBLE-SEC-004
+          - ANSIBLE-TEST-003
+          - ANSIBLE-API-002
+          - CI-035
+          - SC-DEP-004
+        tasks:
+          - id: AR-ROLE-005-T1
+            status: done
+            title: Validate the values and cover each refusal in Molecule
+            instructions:
+              files:
+                - roles/
+                - molecule/shared/tasks/
+                - scripts/
+                - tests/
+            verification:
+              - RUN_MOLECULE=1 bash scripts/check-ci-local.sh
+            guardrail_refs:
+              - ANSIBLE-TEST-001
+              - PY-TEST-007

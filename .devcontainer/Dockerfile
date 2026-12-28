@@ -14,14 +14,13 @@ RUN apt-get update \
         python3=3.14.3-0ubuntu2 \
         python3-pip=25.1.1+dfsg-1ubuntu2 \
         python3-venv=3.14.3-0ubuntu2 \
-        sudo=1.9.17p2-1ubuntu3.3 \
+        sudo=1.9.17p2-1ubuntu3.4 \
     && rm -rf /var/lib/apt/lists/* \
-    && python3 -m venv "${ANSIBLE_VENV}" \
-    && "${ANSIBLE_VENV}/bin/pip" install --upgrade pip wheel
+    && python3 -m venv "${ANSIBLE_VENV}"
 
 COPY requirements.txt /tmp/requirements.txt
 COPY requirements.yml /tmp/requirements.yml
-RUN "${ANSIBLE_VENV}/bin/pip" install -r /tmp/requirements.txt \
+RUN "${ANSIBLE_VENV}/bin/pip" install --no-cache-dir --require-hashes -r /tmp/requirements.txt \
     && "${ANSIBLE_VENV}/bin/ansible-galaxy" collection install -r /tmp/requirements.yml \
     && rm /tmp/requirements.txt /tmp/requirements.yml
 

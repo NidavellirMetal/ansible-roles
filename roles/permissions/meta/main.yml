@@ -1,15 +1,16 @@
 ---
 galaxy_info:
   role_name: permissions
-  author: pirlruc
+  author: Nidavellir Metal
+  company: Nidavellir Metal
   description: Set filesystem modes and sudoers drop-ins. Does not create accounts.
-  license: MIT
+  license: LicenseRef-Proprietary
   min_ansible_version: "2.20"
   platforms:
     - name: Ubuntu
       versions:
-        - all
+        - resolute
     - name: SLES
       versions:
-        - all
+        - "16"
 dependencies: []

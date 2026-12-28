@@ -5,9 +5,11 @@
     that:
       - >-
         item.password is not defined or item.password is none
-        or item.password is match('^([!*]{1,2}|!{0,2}\$.+)$')
+        or item.password is match('^[!*]{1,2}\Z')
+        or item.password is match('^!{0,2}\$(1|2[abxy]|5|6|y|gy|7)\$[./A-Za-z0-9$=,+-]+\Z')
     fail_msg: >-
-      users_accounts[{{ index }}].password must be a hash (starts with $) or a lock value (! or *), not plaintext.
+      users_accounts[{{ index }}].password must be a crypt hash (for example $6$... or $y$...)
+      or a lock value (! or *), not plaintext.
   loop: "{{ users_accounts }}"
   loop_control:
     index_var: index
@@ -24,6 +26,7 @@
     password: "{{ item.password | default(omit) }}"
     system: "{{ item.system | default(false) }}"
     state: "{{ item.state | default('present') }}"
+    remove: "{{ item.remove | default(false) }}"
   loop: "{{ users_accounts }}"
   loop_control:
     label: "{{ item.name }}"

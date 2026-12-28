@@ -69,8 +69,9 @@ python3 .github/scaffold/scripts/issues-sync.py --yaml docs/issues.yml --validat
 - **License.** Proprietary since 3.0.0, with the wording of the other Nidavellir Metal
   repositories. Releases up to 2.1.0 stay MIT. Private vulnerability reporting is
   enabled (SC-POL-001).
-- **Dependabot docker.** This entry stays outside `all-dependencies`. In the group its
-  job carried the `github-private` credential, and `registry.suse.com` refused it.
+- **Dependabot docker.** Its proxy blocks every host that is neither on its default list
+  nor in `registries` ("egress not allowlisted"). `registry.suse.com` and its token host
+  `scc.suse.com` are declared for that reason, without a credential.
 - **Pins.** `scripts/check-all-pins.sh` is the pin gate. It calls
   `check-submodule-pins.sh`, which every scaffold sync overwrites, and then checks
   the scaffold submodule. Update both files with a pin bump.

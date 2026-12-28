@@ -70,8 +70,9 @@ python3 .github/scaffold/scripts/issues-sync.py --yaml docs/issues.yml --validat
   repositories. Releases up to 2.1.0 stay MIT. Private vulnerability reporting is
   enabled (SC-POL-001).
 - **Dependabot docker.** Its proxy blocks every host that is neither on its default list
-  nor in `registries` ("egress not allowlisted"). `registry.suse.com` and its token host
-  `scc.suse.com` are declared for that reason, without a credential.
+  nor a declared registry ("egress not allowlisted"). `registry.suse.com` and its token
+  host `scc.suse.com` need no login, so an organization owner must add both as anonymous
+  registries. `dependabot.yml` accepts a `docker-registry` only with a user name.
 - **Pins.** `scripts/check-all-pins.sh` is the pin gate. It calls
   `check-submodule-pins.sh`, which every scaffold sync overwrites, and then checks
   the scaffold submodule. Update both files with a pin bump.

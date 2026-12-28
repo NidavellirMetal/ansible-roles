@@ -7,9 +7,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-28
+
 ### Added
 
 - A tagged release reports `docs/guardrail-deviations.yml` to the deviation tracker (REL-PUB-007). The job skips while the variable `FORSETI_URL` is not set.
+- `users` takes `remove`, which deletes the home directory together with the account.
+- Molecule runs the account roles in check mode on a new host, removes a group member, and covers transactional SLES with a stand-in.
+- CI reviews dependency changes, tests the guardrail check, and lints Markdown and shell format.
+- `requirements-git.yml` installs the same collections from their release commits on GitHub. CI and the devcontainer use it only while Ansible Galaxy does not answer.
+- A CI job on `main` sends the scan reports to DefectDojo. It skips itself while the variable `DEFECTDOJO_URL` is not set.
+
+### Changed
+
+- **Breaking:** the license is proprietary. Releases up to 2.1.0 stay under the MIT License.
+- **Breaking:** `docker_daemon` stops when `hosts` in `daemon.json` names a TCP listener without `tlsverify`. Before, it kept the listener.
+- **Breaking:** `docker_daemon` no longer reads `docker_manage_service` of the `docker` role. Set `docker_daemon_manage_service`.
+- **Breaking:** `permissions` accepts only plain names in `user` and `runas`, and only absolute paths, `ALL`, or `sudoedit` and a path in `commands`.
+- **Breaking:** `users` accepts only the crypt formats that Ubuntu and SLES know as a password hash.
+- The Galaxy metadata names Ubuntu resolute and SLES 16 instead of every version.
+- The repository moved to the organization NidavellirMetal.
+
+### Fixed
+
+- `ansible.cfg` named an output plugin that ansible-core 2.22 cannot load, so every direct run of a playbook crashed.
+- `group_membership` failed in check mode when the group or the account did not exist yet. It also reads a group by name now, so it finds groups that a directory service does not list.
+- `docker` accepts a repository key with a signing subkey, and names the architecture correctly on 32-bit ARM and PowerPC.
+- The threshold check compared no file and passed. The pin check did not know the scaffold submodule.
+- The Ubuntu images pin the current `sudo`. Ubuntu no longer serves the version before it.
+- Dependabot can read the SLES base image again. Its job no longer carries the credential for private repositories.
+
+### Security
+
+- A line break, a comma, or a `#` in a sudoers value could add a rule that `visudo` accepted. The role stops now.
+- A plaintext password that starts with `$` was written to `/etc/shadow`. The role stops now.
+- zypper trusts only the imported SLES key, because the repository file no longer names a key address.
+- The CI token for the guardrails submodule is no longer a program argument.
 
 ## [2.1.0] - 2026-12-24
 

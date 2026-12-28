@@ -1,0 +1,46 @@
+---
+# ANSIBLE-SEC-004: a Docker host has no unauthenticated TCP socket. shared_listener sets the case.
+- name: Keep the working daemon.json
+  ansible.builtin.copy:
+    src: /etc/docker/daemon.json
+    dest: /etc/docker/daemon.json.saved
+    remote_src: true
+    mode: "0644"
+
+- name: Put a listener in daemon.json
+  ansible.builtin.copy:
+    dest: /etc/docker/daemon.json
+    content: "{{ shared_listener.existing | to_json }}"
+    mode: "0644"
+  when: shared_listener.existing is defined
+
+- name: Try the listener
+  block:
+    - name: Merge with the listener
+      ansible.builtin.include_role:
+        name: docker_daemon
+      vars:
+        docker_daemon_manage_service: false
+        docker_daemon_required: "{{ shared_listener.required | default({'live-restore': true}) }}"
+    - name: Mark that the role accepted the listener
+      ansible.builtin.set_fact:
+        shared_listener_accepted: true
+  rescue:
+    - name: The refusal came from the assertion
+      ansible.builtin.assert:
+        that: ansible_failed_task.name == 'Refuse a TCP listener without client certificates'
+    - name: Mark that the role refused the listener
+      ansible.builtin.set_fact:
+        shared_listener_accepted: false
+  always:
+    - name: Restore daemon.json
+      ansible.builtin.copy:
+        src: /etc/docker/daemon.json.saved
+        dest: /etc/docker/daemon.json
+        remote_src: true
+        mode: "0644"
+
+- name: The role decided as expected
+  ansible.builtin.assert:
+    that: shared_listener_accepted == shared_listener.accepted
+    fail_msg: "docker_daemon accepted={{ shared_listener_accepted }} for {{ shared_listener }}"

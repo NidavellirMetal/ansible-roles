@@ -16,7 +16,9 @@ None. `meta/main.yml` sets `dependencies: []`.
 |------|---------|-------------|
 | `users_accounts` | `[]` | List of accounts. See `meta/argument_specs.yml`. |
 
-`password`, when set, must be a hash (`$6$...`, `$y$...`) or a lock value (`!`, `*`, or `!` before a hash). Plaintext fails the role.
+`password`, when set, must be a hash (`$6$...`, `$y$...`) or a lock value (`!`, `*`, or `!` before a hash). Plaintext fails the role, also when it starts with `$`.
+
+`state: absent` keeps the home directory. Set `remove: true` to delete it too, so that a later account with the same number does not own the files.
 
 ## Example
 

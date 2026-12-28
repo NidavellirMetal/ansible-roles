@@ -6,3 +6,9 @@ collections/
 *.pyc
 .molecule/
 .cache/
+.coverage
+# Secrets never belong in this repository.
+.vault_pass*
+*.key
+*.pem
+*.tfvars

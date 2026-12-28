@@ -10,11 +10,12 @@ SHELL_FILE="docs/guardrails/shell/profile.thresholds.yml"
 DOCKER_FILE="docs/guardrails/docker/profile.thresholds.yml"
 
 if [ ! -f "${SHELL_FILE}" ] || [ ! -f "${DOCKER_FILE}" ]; then
-  echo "guardrails checkout is missing shell or docker thresholds" >&2
-  exit 1
+	echo "guardrails checkout is missing shell or docker thresholds" >&2
+	exit 1
 fi
 
-threshold="$(python3 - "${SHELL_FILE}" "${DOCKER_FILE}" << 'PY'
+threshold="$(
+	python3 - "${SHELL_FILE}" "${DOCKER_FILE}" <<'PY'
 import pathlib
 import sys
 
@@ -43,15 +44,15 @@ PY
 PATH="${HOME}/.local/bin:${PATH}"
 export PATH
 if ! command -v hadolint >/dev/null 2>&1; then
-  echo "hadolint is not on PATH" >&2
-  exit 1
+	echo "hadolint is not on PATH" >&2
+	exit 1
 fi
 
 hadolint --failure-threshold "${threshold}" \
-  .devcontainer/Dockerfile \
-  molecule/ubuntu-accounts/Dockerfile \
-  molecule/ubuntu-docker/Dockerfile \
-  molecule/sles-accounts/Dockerfile \
-  molecule/sles-docker/Dockerfile \
-  molecule/ubuntu-docker-daemon/Dockerfile \
-  molecule/sles-docker-daemon/Dockerfile
+	.devcontainer/Dockerfile \
+	molecule/ubuntu-accounts/Dockerfile \
+	molecule/ubuntu-docker/Dockerfile \
+	molecule/sles-accounts/Dockerfile \
+	molecule/sles-docker/Dockerfile \
+	molecule/ubuntu-docker-daemon/Dockerfile \
+	molecule/sles-docker-daemon/Dockerfile

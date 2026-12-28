@@ -1,0 +1,61 @@
+---
+- name: Install Docker on transactional SLES, with a stand-in that records the calls
+  hosts: all
+  become: true
+  vars:
+    docker_use_transactional_update: true
+  tasks:
+    - name: Install the stand-in
+      ansible.builtin.copy:
+        src: transactional-update
+        dest: /usr/sbin/transactional-update
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Refuse a key with another fingerprint
+      block:
+        - name: Install with a fingerprint that the key does not have
+          ansible.builtin.include_role:
+            name: docker
+          vars:
+            docker_suse_repo_fingerprint: "{{ '0' * 40 }}"
+        - name: Mark that the role accepted the key
+          ansible.builtin.set_fact:
+            sles_docker_key_accepted: true
+      rescue:
+        - name: The refusal came from the assertion
+          ansible.builtin.assert:
+            that: ansible_failed_task.name == 'Require the pinned key'
+
+    - name: Look for calls after the refusal
+      ansible.builtin.stat:
+        path: /var/tmp/transactional-update.log
+      register: sles_docker_calls_after_refusal
+
+    - name: The refused key changed nothing
+      ansible.builtin.assert:
+        that:
+          - not (sles_docker_key_accepted | default(false))
+          - not sles_docker_calls_after_refusal.stat.exists
+
+    - name: Install in a new snapshot
+      ansible.builtin.include_role:
+        name: docker
+
+    - name: Read the recorded calls
+      ansible.builtin.slurp:
+        src: /var/tmp/transactional-update.log
+      register: sles_docker_calls
+
+    - name: The key and the packages went into one snapshot
+      ansible.builtin.assert:
+        that: >-
+          (sles_docker_calls.content | b64decode).splitlines() ==
+          ['--non-interactive run rpm --import /etc/zypp/virtualization-containers.key',
+          '--non-interactive --continue pkg install docker docker-compose docker-buildx']
+
+    - name: Remove the stand-in
+      ansible.builtin.file:
+        path: /usr/sbin/transactional-update
+        state: absent

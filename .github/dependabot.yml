@@ -1,6 +1,6 @@
 # SC-DEP-001/002/003. Cadence: docs/guardrails/supply-chain/profile.thresholds.yml
 # (monthly, open-PR limit 5, no blocked semver level).
-# Personal-account private git: Dependabot secret DEPENDABOT_GITHUB_TOKEN
+# Private git: Dependabot secret DEPENDABOT_GITHUB_TOKEN
 # (Contents: Read on pirlruc/guardrails and pirlruc/github-scaffold).
 # Actions secrets are not visible to Dependabot (SC-DEP-005).
 # gitsubmodule stays outside the multi-ecosystem group so a registry
@@ -65,9 +65,17 @@ updates:
       - /molecule/sles-accounts
       - /molecule/sles-docker
       - /molecule/sles-docker-daemon
-    patterns: ["*"]
-    # github-private is a git registry. Attaching it makes Dependabot
-    # authenticate registry.suse.com with that token and fail.
-    multi-ecosystem-group: all-dependencies
+    # Outside the group: grouped with github-actions this job inherits the
+    # github-private credential, and registry.suse.com then refuses the SLES image.
+    schedule:
+      interval: monthly
+      time: "06:00"
+      timezone: Europe/Lisbon
     cooldown:
       default-days: 7
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      base-images:
+        patterns: ["*"]

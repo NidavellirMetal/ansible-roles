@@ -132,9 +132,12 @@
 
         - name: Require the pinned key
           ansible.builtin.assert:
-            that: >-
-              docker_suse_key_show.stdout_lines | select('match', '^fpr:')
-              | map('split', ':') | map(attribute=9) | list == [docker_suse_repo_fingerprint]
+            # The first fpr record belongs to the primary key. A signing subkey adds more of them.
+            that:
+              - docker_suse_key_show.stdout_lines | select('match', '^pub:') | list | length == 1
+              - >-
+                docker_suse_key_show.stdout_lines | select('match', '^fpr:')
+                | map('split', ':') | map(attribute=9) | first | default('') == docker_suse_repo_fingerprint
             fail_msg: The container repository key does not have the pinned fingerprint.
 
         - name: Import the key in a new snapshot

@@ -53,3 +53,6 @@
 
     - name: The roles refuse unsafe input
       ansible.builtin.include_tasks: ../shared/tasks/reject-accounts.yml
+
+    - name: The membership role removes a member
+      ansible.builtin.include_tasks: ../shared/tasks/leave-group.yml

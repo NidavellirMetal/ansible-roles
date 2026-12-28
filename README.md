@@ -34,9 +34,9 @@ Two environments stay side by side. `.cursor/install.sh` installs the Ansible to
 Supported platforms are Ubuntu 26.04 and SLES 16.
 
 ```sh
-pip install -r requirements.txt
-ansible-galaxy collection install -r requirements.yml
-sh scripts/check-submodule-pins.sh
+pip install --require-hashes -r requirements.txt
+ansible-galaxy collection install -r requirements.yml # requirements-git.yml while Galaxy is down
+sh scripts/check-all-pins.sh
 sh scripts/install-lint-tools.sh
 shellcheck .cursor/install.sh scripts/*.sh
 actionlint
@@ -59,3 +59,7 @@ ansible-playbook -i inventory playbooks/orchestrate.yml -e @examples/host-vars.y
 ```
 
 `examples/host-vars.yml` assumes the `operators` group already exists. Create that group outside these roles.
+
+## License
+
+Proprietary — All Rights Reserved. See [LICENSE](LICENSE). Releases up to 2.1.0 were published under the MIT License, and copies of them keep it.

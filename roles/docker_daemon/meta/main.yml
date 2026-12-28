@@ -1,15 +1,16 @@
 ---
 galaxy_info:
   role_name: docker_daemon
-  author: pirlruc
+  author: Nidavellir Metal
+  company: Nidavellir Metal
   description: Merge a hardened daemon.json into a Docker host. ANSIBLE-SEC-004.
-  license: MIT
+  license: LicenseRef-Proprietary
   min_ansible_version: "2.20"
   platforms:
     - name: Ubuntu
       versions:
-        - all
+        - resolute
     - name: SLES
       versions:
-        - all
+        - "16"
 dependencies: []

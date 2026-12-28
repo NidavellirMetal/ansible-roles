@@ -1,0 +1,18 @@
+---
+- name: Take the account out of the group
+  ansible.builtin.include_role:
+    name: group_membership
+  vars:
+    group_membership_entries:
+      - group: roleusers
+        members: [roleuser]
+        state: absent
+
+- name: Read the groups of the account
+  ansible.builtin.command: id -nG roleuser
+  changed_when: false
+  register: shared_groups
+
+- name: The account left the group
+  ansible.builtin.assert:
+    that: "'roleusers' not in shared_groups.stdout.split()"

@@ -52,3 +52,8 @@ argument_specs:
               - present
               - absent
             description: Whether the account is present.
+          remove:
+            type: bool
+            required: false
+            default: false
+            description: With state absent, also delete the home directory and the mail spool.

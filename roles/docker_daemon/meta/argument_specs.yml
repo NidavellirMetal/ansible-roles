@@ -6,6 +6,7 @@ argument_specs:
       docker_daemon_manage_service:
         type: bool
         required: false
+        default: true
         description: Restart Docker after a daemon.json change. Set false when Docker is not installed.
       docker_daemon_binary:
         type: str
@@ -19,4 +20,5 @@ argument_specs:
         description: >-
           Keys merged into /etc/docker/daemon.json. The defaults set
           live-restore, no-new-privileges, and json-file log rotation.
-          The role does not add a TCP listener.
+          The role does not add a TCP listener, and it stops when one is
+          configured without tlsverify.

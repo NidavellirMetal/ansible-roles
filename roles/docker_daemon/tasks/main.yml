@@ -1,3 +1,4 @@
+---
 - name: Require Ubuntu 26.04 or SLES 16
   ansible.builtin.assert:
     that:
@@ -38,6 +39,23 @@
     path: "{{ docker_daemon_binary }}"
   register: docker_daemon_dockerd
 
+# An address without a scheme is TCP. tls encrypts, and only tlsverify asks for a client certificate.
+- name: Refuse a TCP listener without client certificates
+  ansible.builtin.assert:
+    quiet: true
+    that: >-
+      docker_daemon_merged.tlsverify | default(false) | bool
+      or (docker_daemon_merged.hosts | default([], true) | reject('match', '^(unix|fd)://') | list | length == 0)
+    fail_msg: >-
+      /etc/docker/daemon.json would keep the listener {{ docker_daemon_merged.hosts | default([]) | join(', ') }}
+      without tlsverify. Anyone who reaches it controls the host. Remove hosts, or set tlsverify and its certificates.
+  vars: &docker_daemon_merge
+    docker_daemon_existing: >-
+      {{ (docker_daemon_current.content | b64decode | from_json)
+         if ((docker_daemon_current.content | default('') | b64decode | trim) | length > 0)
+         else {} }}
+    docker_daemon_merged: "{{ docker_daemon_existing | combine(docker_daemon_required, recursive=True) }}"
+
 - name: Merge the hardened daemon.json
   ansible.builtin.copy:
     dest: /etc/docker/daemon.json
@@ -47,10 +65,5 @@
     validate: >-
       {{ (docker_daemon_binary ~ ' --validate --config-file %s') if docker_daemon_dockerd.stat.exists else omit }}
     content: "{{ docker_daemon_merged | to_nice_json }}\n"
-  vars:
-    docker_daemon_existing: >-
-      {{ (docker_daemon_current.content | b64decode | from_json)
-         if ((docker_daemon_current.content | default('') | b64decode | trim) | length > 0)
-         else {} }}
-    docker_daemon_merged: "{{ docker_daemon_existing | combine(docker_daemon_required, recursive=True) }}"
+  vars: *docker_daemon_merge
   notify: Restart Docker after a daemon.json change

@@ -1,23 +1,37 @@
 ---
+# In check mode an earlier role only pretends to create a group or an account. A missing one is reported there.
 - name: Require the target group to already exist
   ansible.builtin.getent:
     database: group
     key: "{{ item.group }}"
-    fail_key: true
+    fail_key: "{{ not ansible_check_mode }}"
   loop: "{{ group_membership_entries }}"
   loop_control:
     label: "{{ item.group }}"
+  register: group_membership_groups
 
 - name: Require each member account to already exist
   ansible.builtin.getent:
     database: passwd
-    key: "{{ member }}"
-    fail_key: true
+    key: "{{ item.1 }}"
+    fail_key: "{{ not ansible_check_mode }}"
   loop: "{{ group_membership_entries | subelements('members') }}"
   loop_control:
     label: "{{ item.1 }}"
+
+- name: Record the groups that exist
+  ansible.builtin.set_fact:
+    group_membership_existing: >-
+      {{ group_membership_groups.results | map(attribute='ansible_facts.getent_group') | combine
+         | dict2items | rejectattr('value', 'none') | map(attribute='key') | list }}
+
+- name: Report groups that check mode cannot see
+  ansible.builtin.debug:
+    msg: "Not checked, because these groups do not exist yet: {{ group_membership_missing | join(', ') }}"
   vars:
-    member: "{{ item.1 }}"
+    group_membership_missing: >-
+      {{ group_membership_entries | map(attribute='group') | unique | difference(group_membership_existing) }}
+  when: group_membership_missing | length > 0
 
 - name: Add existing users to an existing group
   ansible.builtin.user:
@@ -27,17 +41,20 @@
   loop: "{{ group_membership_entries | subelements('members') }}"
   loop_control:
     label: "{{ item.1 }} -> {{ item.0.group }}"
-  when: item.0.state | default('present') == 'present'
+  when:
+    - item.0.state | default('present') == 'present'
+    - item.0.group in group_membership_existing
 
+# By key, because a directory service often does not list all of its groups.
 - name: Read group membership before removal
   ansible.builtin.getent:
     database: group
-  when: >-
-    group_membership_entries
-    | selectattr('state', 'defined')
-    | selectattr('state', 'equalto', 'absent')
-    | list
-    | length > 0
+    key: "{{ item.group }}"
+    fail_key: false
+  loop: "{{ group_membership_entries | selectattr('state', 'defined') | selectattr('state', 'equalto', 'absent') }}"
+  loop_control:
+    label: "{{ item.group }}"
+  register: group_membership_before
 
 - name: Remove users from an existing group
   ansible.builtin.command:
@@ -49,8 +66,10 @@
   loop: "{{ group_membership_entries | subelements('members') }}"
   loop_control:
     label: "{{ item.1 }} - {{ item.0.group }}"
+  vars:
+    group_membership_members: >-
+      {{ group_membership_before.results | map(attribute='ansible_facts.getent_group') | combine }}
   when:
     - item.0.state | default('present') == 'absent'
-    - item.1 in ((ansible_facts.getent_group[item.0.group] | last | default('')) | split(','))
+    - item.1 in ((group_membership_members[item.0.group] | default([], true) | last | default('')) | split(','))
   changed_when: true
-  register: group_membership_remove

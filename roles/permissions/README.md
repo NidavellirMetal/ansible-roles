@@ -15,7 +15,7 @@ None.
 | Name | Default | Description |
 |------|---------|-------------|
 | `permissions_paths` | `[]` | `ansible.builtin.file` entries (`path`, `state`, `mode`, `owner`, `group`). |
-| `permissions_sudoers` | `[]` | Drop-ins in `/etc/sudoers.d`, checked with `visudo -cf`. `name` takes letters, digits, `_` and `-`, because sudo skips a file with a dot or a trailing `~`. |
+| `permissions_sudoers` | `[]` | Drop-ins in `/etc/sudoers.d`, checked with `visudo -cf`. `name` takes letters, digits, `_` and `-`, because sudo skips a file with a dot or a trailing `~`. `commands` takes absolute paths, `ALL`, or `sudoedit` and a path. A comma, a `#` or a line break in a value stops the role, because it would add another rule. |
 
 ## Example
 

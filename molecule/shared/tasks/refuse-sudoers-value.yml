@@ -1,0 +1,25 @@
+---
+- name: Try the drop-in value
+  block:
+    - name: Install the drop-in with the value
+      ansible.builtin.include_role:
+        name: permissions
+      vars:
+        permissions_sudoers:
+          - >-
+            {{ {'name': 'badvalue', 'user': 'roleuser', 'commands': ['/usr/bin/true']}
+               | combine(shared_sudoers_value) }}
+    - name: Mark that the role accepted the value
+      ansible.builtin.set_fact:
+        shared_sudoers_value_accepted: true
+  rescue:
+    - name: The refusal came from an assertion
+      ansible.builtin.assert:
+        that: >-
+          ansible_failed_task.name in
+          ['Reject drop-in names that sudo skips', 'Reject values that change the sudo rule']
+
+- name: The role refused the value
+  ansible.builtin.assert:
+    that: not (shared_sudoers_value_accepted | default(false))
+    fail_msg: "permissions accepted {{ shared_sudoers_value }}"

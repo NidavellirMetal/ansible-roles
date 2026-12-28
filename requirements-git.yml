@@ -1,0 +1,17 @@
+---
+# Only for an outage of Ansible Galaxy. The normal source is requirements.yml.
+# Each commit is the release tag of the same version there; a test compares both files.
+collections:
+  - name: https://github.com/ansible-collections/community.general.git
+    type: git
+    version: 207ea056a76703f07d3e6f2dffad2feeb4d5d25a # community.general 10.7.0
+  - name: https://github.com/ansible-collections/community.docker.git
+    type: git
+    version: 96c41f8afac51d3d5aa8238eea6adae320809ebf # community.docker 5.3.0
+  - name: https://github.com/ansible-collections/ansible.posix.git
+    type: git
+    version: e98d9a0756458be1ac710988498000973889075c # ansible.posix 2.2.2
+  # Required by community.docker. Galaxy resolves it, git does not.
+  - name: https://github.com/ansible-collections/community.library_inventory_filtering.git
+    type: git
+    version: 5f70dd8678885157cb186e8b64382a30cab3e12f # community.library_inventory_filtering_v1 1.1.5

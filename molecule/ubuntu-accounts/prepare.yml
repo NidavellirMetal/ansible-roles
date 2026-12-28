@@ -1,0 +1,9 @@
+---
+- name: Give the container what an Ubuntu server has
+  hosts: all
+  become: true
+  tasks:
+    # Installs python3-apt too. Check mode cannot do that.
+    - name: Read the package lists
+      ansible.builtin.apt:
+        update_cache: true

@@ -23,6 +23,7 @@ scenario:
   test_sequence:
     - syntax
     - create
+    - check
     - converge
     - idempotence
     - verify

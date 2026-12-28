@@ -1,15 +1,16 @@
 ---
 galaxy_info:
   role_name: group_membership
-  author: pirlruc
+  author: Nidavellir Metal
+  company: Nidavellir Metal
   description: Add or remove users from groups that already exist.
-  license: MIT
+  license: LicenseRef-Proprietary
   min_ansible_version: "2.20"
   platforms:
     - name: Ubuntu
       versions:
-        - all
+        - resolute
     - name: SLES
       versions:
-        - all
+        - "16"
 dependencies: []
